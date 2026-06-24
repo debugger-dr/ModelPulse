@@ -29,3 +29,6 @@ frontend/dist/
 # Data / artifacts
 *.sqlite3
 .artifacts/
+
+# Local notes (not part of the project)
+Claude.md
