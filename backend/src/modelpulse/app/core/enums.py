@@ -159,6 +159,14 @@ class AlertStatus(StrEnum):
     RESOLVED = "resolved"
 
 
+class AlertType(StrEnum):
+    """Category of condition that raised an alert."""
+
+    DRIFT_THRESHOLD_EXCEEDED = "drift_threshold_exceeded"
+    ACCURACY_DEGRADATION = "accuracy_degradation"
+    FEATURE_DRIFT_SEVERITY = "feature_drift_severity"
+
+
 class NotificationChannelType(StrEnum):
     """Delivery mechanism for alert notifications."""
 

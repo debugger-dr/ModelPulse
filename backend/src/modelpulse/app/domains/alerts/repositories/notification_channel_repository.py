@@ -16,3 +16,7 @@ class NotificationChannelRepository(Repository[NotificationChannel], Protocol):
     async def get_many(self, channel_ids: Sequence[UUID]) -> Sequence[NotificationChannel]:
         """Return the enabled channels matching the given identifiers."""
         ...
+
+    async def list_enabled(self) -> Sequence[NotificationChannel]:
+        """Return all enabled notification channels."""
+        ...

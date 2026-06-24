@@ -10,6 +10,7 @@ from uuid import UUID
 from modelpulse.app.core.enums import (
     AlertSeverity,
     AlertStatus,
+    AlertType,
     ComparisonOperator,
     MetricName,
     NotificationChannelType,
@@ -28,7 +29,7 @@ class NotificationChannel:
 
 @dataclass(frozen=True, slots=True)
 class AlertRule:
-    """A threshold rule evaluated against a model's metrics after each run."""
+    """A persisted threshold rule that can configure the rule engine per model."""
 
     id: UUID
     model_id: UUID
@@ -41,14 +42,30 @@ class AlertRule:
 
 
 @dataclass(frozen=True, slots=True)
+class AlertTrigger:
+    """A rule's decision that an alert should be raised; not yet persisted."""
+
+    alert_type: AlertType
+    rule_name: str
+    monitor_name: str
+    metric_name: str
+    metric_value: float
+    threshold: float
+    severity: AlertSeverity
+    message: str
+
+
+@dataclass(frozen=True, slots=True)
 class Alert:
-    """An alert raised when a rule's threshold was breached."""
+    """An alert raised when a rule's condition was met."""
 
     id: UUID
-    rule_id: UUID
     model_id: UUID
-    run_id: UUID
-    metric_name: MetricName
+    run_id: UUID | None
+    alert_type: AlertType
+    rule_name: str
+    monitor_name: str
+    metric_name: str
     metric_value: float
     threshold: float
     severity: AlertSeverity
