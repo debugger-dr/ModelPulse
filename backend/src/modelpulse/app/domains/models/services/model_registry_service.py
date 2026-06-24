@@ -11,6 +11,7 @@ from collections.abc import Mapping
 from dataclasses import replace
 from datetime import UTC, datetime
 from typing import Any
+from uuid import UUID
 
 from modelpulse.app.core.enums import ModelStatus
 from modelpulse.app.core.exceptions import ModelNotDeployedError, NotFoundError
@@ -28,13 +29,14 @@ class ModelRegistryService:
     async def record_deployment(
         self,
         *,
-        name: str,
-        version: str,
+        model_id: UUID,
         artifact_uri: str,
         metadata: Mapping[str, Any] | None = None,
     ) -> Model:
         """Mark a registered model as deployed and servable from an artifact."""
-        model = await self._require_model(name, version)
+        model = await self._model_repository.get(model_id)
+        if model is None:
+            raise NotFoundError("model not found", details={"model_id": str(model_id)})
         deployed = replace(
             model,
             status=ModelStatus.ACTIVE,
@@ -46,7 +48,9 @@ class ModelRegistryService:
 
     async def get_serving_model(self, *, name: str, version: str) -> Model:
         """Return a model that is active and has a servable artifact, or raise."""
-        model = await self._require_model(name, version)
+        model = await self._model_repository.get_by_name_version(name, version)
+        if model is None:
+            raise NotFoundError("model not found", details={"name": name, "version": version})
         if model.status is not ModelStatus.ACTIVE:
             raise ModelNotDeployedError(
                 "model is not active",
@@ -57,11 +61,4 @@ class ModelRegistryService:
                 "model has no deployed artifact",
                 details={"name": name, "version": version},
             )
-        return model
-
-    async def _require_model(self, name: str, version: str) -> Model:
-        """Return the model for a (name, version) pair or raise if absent."""
-        model = await self._model_repository.get_by_name_version(name, version)
-        if model is None:
-            raise NotFoundError("model not found", details={"name": name, "version": version})
         return model

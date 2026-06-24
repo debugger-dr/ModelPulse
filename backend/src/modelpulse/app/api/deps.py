@@ -23,6 +23,7 @@ from modelpulse.app.core.interfaces.artifact_store import ArtifactStore
 from modelpulse.app.core.interfaces.inference_engine import InferenceEngine
 from modelpulse.app.core.security.principals import ServicePrincipal, TokenProvider, UserPrincipal
 from modelpulse.app.domains.models.services.model_registry_service import ModelRegistryService
+from modelpulse.app.domains.models.services.model_service import ModelService
 from modelpulse.app.domains.serving.services.prediction_service import PredictionService
 from modelpulse.app.infrastructure.artifact_store.local_store import LocalArtifactStore
 from modelpulse.app.infrastructure.artifact_store.s3_store import S3ArtifactStore
@@ -155,4 +156,13 @@ def get_prediction_service(
     )
 
 
+def get_model_service(
+    model_repository: Annotated[SqlAlchemyModelRepository, Depends(get_model_repository)],
+) -> ModelService:
+    """Return the model service."""
+    return ModelService(model_repository=model_repository)
+
+
 PredictionServiceDep = Annotated[PredictionService, Depends(get_prediction_service)]
+ModelServiceDep = Annotated[ModelService, Depends(get_model_service)]
+ModelRegistryServiceDep = Annotated[ModelRegistryService, Depends(get_model_registry_service)]

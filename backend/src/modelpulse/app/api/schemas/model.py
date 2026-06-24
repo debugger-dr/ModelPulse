@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import datetime
+from typing import Any
 from uuid import UUID
 
 from pydantic import BaseModel, Field
@@ -17,6 +18,8 @@ class ModelCreate(BaseModel):
     version: str = Field(min_length=1, max_length=64)
     task_type: TaskType
     description: str | None = Field(default=None, max_length=1024)
+    metadata: dict[str, Any] = Field(default_factory=dict)
+    artifact_uri: str | None = Field(default=None, max_length=1024)
 
 
 class ModelUpdate(BaseModel):
@@ -35,6 +38,9 @@ class ModelRead(BaseModel):
     task_type: TaskType
     status: ModelStatus
     description: str | None
+    metadata: dict[str, Any]
+    artifact_uri: str | None
+    deployed_at: datetime | None
     created_at: datetime
     updated_at: datetime
 
@@ -47,3 +53,10 @@ class ColumnMappingUpsert(BaseModel):
     numerical: list[str] = Field(default_factory=list)
     categorical: list[str] = Field(default_factory=list)
     datetime_column: str | None = None
+
+
+class DeploymentCreate(BaseModel):
+    """Request body to record a deployment for a registered model."""
+
+    artifact_uri: str = Field(min_length=1, max_length=1024)
+    metadata: dict[str, str] = Field(default_factory=dict)
