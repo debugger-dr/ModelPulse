@@ -1,9 +1,14 @@
-"""Domain contracts for the inference-ingestion domain."""
+"""Domain contracts for the inference-ingestion domain.
+
+A single inference observation is the unit consumed by monitoring. Predictions produced by
+the serving subsystem are persisted as the same record, enriched with prediction
+probabilities, a confidence score and request metadata.
+"""
 
 from __future__ import annotations
 
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime
 from uuid import UUID
 
@@ -20,6 +25,9 @@ class InferenceRecord:
     features: Mapping[str, FeatureValue]
     prediction: PredictionValue
     predicted_at: datetime
+    probabilities: Mapping[str, float] | None = None
+    confidence: float | None = None
+    metadata: Mapping[str, str] = field(default_factory=dict)
 
 
 @dataclass(frozen=True, slots=True)

@@ -16,6 +16,10 @@ from modelpulse.app.domains.ingestion.contracts.inference import (
 class InferenceRepository(Protocol):
     """High-volume persistence operations for inference logs."""
 
+    async def add(self, record: InferenceRecord) -> None:
+        """Persist a single inference record (used by the serving path)."""
+        ...
+
     async def add_batch(self, records: Sequence[InferenceRecord]) -> int:
         """Persist a batch of inference records and return the accepted count."""
         ...
