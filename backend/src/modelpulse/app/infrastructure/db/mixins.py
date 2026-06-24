@@ -6,7 +6,7 @@ import uuid
 from datetime import datetime
 
 from sqlalchemy import DateTime, func
-from sqlalchemy.dialects.postgresql import UUID as PgUUID
+from sqlalchemy.dialects import postgresql
 from sqlalchemy.orm import Mapped, mapped_column
 
 
@@ -14,7 +14,7 @@ class UUIDPrimaryKeyMixin:
     """Provides a UUID primary key generated application-side."""
 
     id: Mapped[uuid.UUID] = mapped_column(
-        PgUUID(as_uuid=True),
+        postgresql.UUID(as_uuid=True),
         primary_key=True,
         default=uuid.uuid4,
     )

@@ -13,8 +13,7 @@ from datetime import datetime
 from typing import Any
 
 from sqlalchemy import DateTime, Float, ForeignKey, Index, String, UniqueConstraint, func
-from sqlalchemy.dialects.postgresql import JSONB
-from sqlalchemy.dialects.postgresql import UUID as PgUUID
+from sqlalchemy.dialects import postgresql
 from sqlalchemy.orm import Mapped, mapped_column
 
 from modelpulse.app.infrastructure.db.base import Base
@@ -31,18 +30,22 @@ class InferenceLogORM(UUIDPrimaryKeyMixin, Base):
     )
 
     model_id: Mapped[uuid.UUID] = mapped_column(
-        PgUUID(as_uuid=True),
+        postgresql.UUID(as_uuid=True),
         ForeignKey("models.id", ondelete="CASCADE"),
         nullable=False,
     )
     request_id: Mapped[str] = mapped_column(String(255), nullable=False)
-    features: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False)
-    prediction: Mapped[Any] = mapped_column(JSONB, nullable=False)
-    probabilities: Mapped[dict[str, float] | None] = mapped_column(JSONB, nullable=True)
+    features: Mapped[dict[str, Any]] = mapped_column(postgresql.JSONB, nullable=False)
+    prediction: Mapped[Any] = mapped_column(postgresql.JSONB, nullable=False)
+    probabilities: Mapped[dict[str, float] | None] = mapped_column(postgresql.JSONB, nullable=True)
     confidence: Mapped[float | None] = mapped_column(Float, nullable=True)
-    request_metadata: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False, default=dict)
+    request_metadata: Mapped[dict[str, Any]] = mapped_column(
+        postgresql.JSONB,
+        nullable=False,
+        default=dict,
+    )
     predicted_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
-    ground_truth: Mapped[Any | None] = mapped_column(JSONB, nullable=True)
+    ground_truth: Mapped[Any | None] = mapped_column(postgresql.JSONB, nullable=True)
     ingested_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         server_default=func.now(),

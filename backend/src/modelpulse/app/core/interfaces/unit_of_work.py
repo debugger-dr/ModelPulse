@@ -13,7 +13,7 @@ from typing import Protocol
 class UnitOfWork(Protocol):
     """An atomic transactional scope over one or more repositories."""
 
-    async def __aenter__(self) -> "UnitOfWork":
+    async def __aenter__(self) -> UnitOfWork:
         """Begin a transactional scope."""
         ...
 

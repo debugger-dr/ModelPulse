@@ -9,8 +9,8 @@ from fastapi import APIRouter, status
 from modelpulse.app.api.deps import ServicePrincipalDep, SessionDep
 from modelpulse.app.api.schemas.inference import (
     GroundTruthBatchCreate,
-    IngestionResult,
     InferenceBatchCreate,
+    IngestionResult,
 )
 
 router = APIRouter(prefix="/models/{model_id}", tags=["ingestion"])

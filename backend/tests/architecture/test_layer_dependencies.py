@@ -15,11 +15,7 @@ ALLOWED_DEPENDENCIES: dict[str, set[str]] = {
     "tasks": {"core", "domains", "application", "infrastructure", "tasks"},
 }
 
-_FILES = [
-    (layer, path)
-    for layer in ALLOWED_DEPENDENCIES
-    for path in iter_python_files(layer)
-]
+_FILES = [(layer, path) for layer in ALLOWED_DEPENDENCIES for path in iter_python_files(layer)]
 
 
 @pytest.mark.architecture
