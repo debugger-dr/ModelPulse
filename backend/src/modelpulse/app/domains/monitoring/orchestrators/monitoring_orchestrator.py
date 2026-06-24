@@ -1,53 +1,65 @@
 """Monitoring orchestrator.
 
-Coordinates the pure monitoring pipeline over injected ports: resolve datasets, run the
-drift analyzer, apply detectors, persist results and metrics. It contains orchestration
-only and depends exclusively on ports and domain contracts.
+Coordinates a set of monitors injected at construction time. It is open for extension
+(register new monitors by injecting them) and closed for modification (this class never
+changes when monitors are added or removed). Each monitor runs independently: a failure in
+one is captured as a failed result and never aborts the others.
 """
 
 from __future__ import annotations
 
-from uuid import UUID
+from collections.abc import Collection, Sequence
 
-from modelpulse.app.core.interfaces.analyzer import DriftAnalyzer
-from modelpulse.app.domains.monitoring.contracts.monitoring_result import MonitoringResult
-from modelpulse.app.domains.monitoring.detectors.concept_drift_detector import ConceptDriftDetector
-from modelpulse.app.domains.monitoring.detectors.data_drift_detector import DataDriftDetector
-from modelpulse.app.domains.monitoring.detectors.prediction_drift_detector import (
-    PredictionDriftDetector,
-)
-from modelpulse.app.domains.monitoring.repositories.drift_report_repository import (
-    DriftReportRepository,
-)
-from modelpulse.app.domains.monitoring.repositories.metric_repository import MetricRepository
-from modelpulse.app.domains.monitoring.repositories.monitoring_run_repository import (
-    MonitoringRunRepository,
-)
+from modelpulse.app.core.enums import MonitorStatus, MonitorType, Severity
+from modelpulse.app.domains.monitoring.contracts.monitor_result import MonitoringResult
+from modelpulse.app.domains.monitoring.contracts.monitoring_context import MonitoringContext
+from modelpulse.app.domains.monitoring.monitors.base import Monitor
 
 
 class MonitoringOrchestrator:
-    """Drive a single monitoring run from analysis through persistence."""
+    """Run a collection of monitors and aggregate their standardized results."""
 
-    def __init__(
+    def __init__(self, *, monitors: Sequence[Monitor]) -> None:
+        """Wire the orchestrator with the monitors it coordinates."""
+        self._monitors: tuple[Monitor, ...] = tuple(monitors)
+
+    @property
+    def monitors(self) -> tuple[Monitor, ...]:
+        """The registered monitors, in execution order."""
+        return self._monitors
+
+    def run(
         self,
+        context: MonitoringContext,
         *,
-        analyzer: DriftAnalyzer,
-        data_drift_detector: DataDriftDetector,
-        prediction_drift_detector: PredictionDriftDetector,
-        concept_drift_detector: ConceptDriftDetector,
-        run_repository: MonitoringRunRepository,
-        report_repository: DriftReportRepository,
-        metric_repository: MetricRepository,
-    ) -> None:
-        """Wire the orchestrator with the ports it coordinates."""
-        self._analyzer = analyzer
-        self._data_drift_detector = data_drift_detector
-        self._prediction_drift_detector = prediction_drift_detector
-        self._concept_drift_detector = concept_drift_detector
-        self._run_repository = run_repository
-        self._report_repository = report_repository
-        self._metric_repository = metric_repository
+        only: Collection[MonitorType] | None = None,
+    ) -> tuple[MonitoringResult, ...]:
+        """Execute the selected monitors and return one result per monitor.
 
-    async def execute(self, run_id: UUID) -> MonitoringResult:
-        """Execute the monitoring pipeline for a previously created run."""
-        raise NotImplementedError
+        Args:
+            context: Shared inputs (datasets, column mapping, thresholds).
+            only: When provided, restrict execution to these monitor types.
+
+        Returns:
+            One :class:`MonitoringResult` per executed monitor, in registration order.
+        """
+        selected = [
+            monitor for monitor in self._monitors if only is None or monitor.monitor_type in only
+        ]
+        return tuple(self._run_one(monitor, context) for monitor in selected)
+
+    def _run_one(self, monitor: Monitor, context: MonitoringContext) -> MonitoringResult:
+        """Execute a single monitor, converting any unexpected error into a failed result."""
+        try:
+            return monitor.run(context)
+        except Exception as exc:
+            return MonitoringResult(
+                monitor_name=monitor.name,
+                monitor_type=monitor.monitor_type,
+                execution_time_ms=0.0,
+                status=MonitorStatus.FAILED,
+                metrics={},
+                drift_detected=False,
+                severity=Severity.NONE,
+                error=str(exc),
+            )
