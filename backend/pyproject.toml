@@ -20,6 +20,9 @@ dependencies = [
     "asyncpg>=0.29,<1.0",
     "evidently>=0.4,<1.0",
     "pandas>=2.2,<3.0",
+    "numpy>=1.26,<3.0",
+    "scipy>=1.11,<2.0",
+    "scikit-learn>=1.4,<2.0",
     "joblib>=1.4,<2.0",
     "prometheus-client>=0.20,<1.0",
     "boto3>=1.34,<2.0",
@@ -94,6 +97,9 @@ module = [
     "prometheus_client.*",
     "joblib.*",
     "pandas.*",
+    "numpy.*",
+    "scipy.*",
+    "sklearn.*",
 ]
 ignore_missing_imports = true
 
@@ -164,4 +170,7 @@ forbidden_modules = [
     "botocore",
     "minio",
     "prometheus_client",
+    "numpy",
+    "scipy",
+    "sklearn",
 ]

@@ -18,6 +18,9 @@ FORBIDDEN_IN_PURE_LAYERS = {
     "botocore",
     "minio",
     "prometheus_client",
+    "numpy",
+    "scipy",
+    "sklearn",
 }
 
 _PURE_FILES = [path for layer in PURE_LAYERS for path in iter_python_files(layer)]
