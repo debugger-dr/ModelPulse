@@ -1,0 +1,94 @@
+"""Composition root and shared FastAPI dependencies.
+
+Dependencies constructed here are the only place where the API layer reaches into the
+infrastructure layer to satisfy domain ports. Routers depend on these providers, never on
+concrete adapters directly. Process-wide resources are resolved from ``app.state``.
+"""
+
+from __future__ import annotations
+
+from collections.abc import AsyncIterator
+from functools import lru_cache
+from typing import Annotated, cast
+
+from fastapi import Depends, Request, Security
+from fastapi.security import APIKeyHeader, HTTPAuthorizationCredentials, HTTPBearer
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from modelpulse.app.core.config import Settings, get_settings
+from modelpulse.app.core.constants import API_KEY_HEADER
+from modelpulse.app.core.exceptions import UnauthorizedError
+from modelpulse.app.core.security.principals import ServicePrincipal, TokenProvider, UserPrincipal
+from modelpulse.app.infrastructure.db.session import Database
+from modelpulse.app.infrastructure.db.unit_of_work import SqlAlchemyUnitOfWork
+from modelpulse.app.infrastructure.observability.prometheus import PrometheusMetrics
+from modelpulse.app.infrastructure.security.api_key_service import ApiKeyService
+from modelpulse.app.infrastructure.security.jwt_token_provider import JwtTokenProvider
+
+_bearer_scheme = HTTPBearer(auto_error=False)
+_api_key_scheme = APIKeyHeader(name=API_KEY_HEADER, auto_error=False)
+
+
+def get_database(request: Request) -> Database:
+    """Return the process-wide database resolved from application state."""
+    return cast(Database, request.app.state.database)
+
+
+async def get_session(
+    database: Annotated[Database, Depends(get_database)],
+) -> AsyncIterator[AsyncSession]:
+    """Yield a request-scoped async database session."""
+    async with database.session() as session:
+        yield session
+
+
+def get_unit_of_work(
+    session: Annotated[AsyncSession, Depends(get_session)],
+) -> SqlAlchemyUnitOfWork:
+    """Return a unit of work bound to the request-scoped session."""
+    return SqlAlchemyUnitOfWork(session)
+
+
+@lru_cache
+def get_prometheus_metrics() -> PrometheusMetrics:
+    """Return the process-wide Prometheus metric registry holder."""
+    return PrometheusMetrics()
+
+
+def get_token_provider() -> TokenProvider:
+    """Return the JWT token provider."""
+    return JwtTokenProvider(settings=get_settings().security)
+
+
+def get_api_key_service() -> ApiKeyService:
+    """Return the API-key verification service."""
+    return ApiKeyService()
+
+
+async def get_current_user(
+    credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(_bearer_scheme)],
+    provider: Annotated[TokenProvider, Depends(get_token_provider)],
+) -> UserPrincipal:
+    """Resolve the authenticated dashboard user from a bearer token."""
+    if credentials is None:
+        raise UnauthorizedError("Missing bearer token")
+    provider.verify(credentials.credentials)
+    raise NotImplementedError
+
+
+async def get_service_principal(
+    api_key: Annotated[str | None, Security(_api_key_scheme)],
+    service: Annotated[ApiKeyService, Depends(get_api_key_service)],
+) -> ServicePrincipal:
+    """Resolve the authenticated machine client from an API key."""
+    if api_key is None:
+        raise UnauthorizedError("Missing API key")
+    return service.verify(api_key)
+
+
+SettingsDep = Annotated[Settings, Depends(get_settings)]
+DatabaseDep = Annotated[Database, Depends(get_database)]
+SessionDep = Annotated[AsyncSession, Depends(get_session)]
+UnitOfWorkDep = Annotated[SqlAlchemyUnitOfWork, Depends(get_unit_of_work)]
+CurrentUserDep = Annotated[UserPrincipal, Depends(get_current_user)]
+ServicePrincipalDep = Annotated[ServicePrincipal, Depends(get_service_principal)]
