@@ -68,9 +68,18 @@ class DatabaseSettings(BaseSettings):
         return f"postgresql+asyncpg://{self.user}:{password}@{self.host}:{self.port}/{self.name}"
 
 
+class ArtifactStoreBackend(StrEnum):
+    """Selects which artifact store implementation is used."""
+
+    LOCAL = "local"
+    S3 = "s3"
+
+
 class ArtifactStoreSettings(BaseSettings):
     """MinIO/S3 object storage configuration for datasets and report artifacts."""
 
+    backend: ArtifactStoreBackend = ArtifactStoreBackend.LOCAL
+    local_root: str = ".artifacts"
     endpoint_url: str | None = None
     region: str = "us-east-1"
     access_key: SecretStr = SecretStr("")

@@ -180,6 +180,8 @@ class ErrorCode(StrEnum):
     FORBIDDEN = "forbidden"
     MONITORING_FAILED = "monitoring_failed"
     DRIFT_ANALYSIS_FAILED = "drift_analysis_failed"
+    INFERENCE_FAILED = "inference_failed"
+    MODEL_NOT_DEPLOYED = "model_not_deployed"
     ARTIFACT_STORE_ERROR = "artifact_store_error"
     NOTIFICATION_FAILED = "notification_failed"
     INTERNAL_ERROR = "internal_error"

@@ -71,6 +71,18 @@ class DriftAnalysisError(ModelPulseError):
     code = ErrorCode.DRIFT_ANALYSIS_FAILED
 
 
+class InferenceError(ModelPulseError):
+    """Raised when the inference engine fails to produce a prediction."""
+
+    code = ErrorCode.INFERENCE_FAILED
+
+
+class ModelNotDeployedError(ModelPulseError):
+    """Raised when a model cannot serve predictions because it is not deployed."""
+
+    code = ErrorCode.MODEL_NOT_DEPLOYED
+
+
 class ArtifactStoreError(ModelPulseError):
     """Raised when an artifact cannot be written to or read from object storage."""
 
