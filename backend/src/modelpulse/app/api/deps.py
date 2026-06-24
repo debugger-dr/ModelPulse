@@ -24,11 +24,16 @@ from modelpulse.app.core.interfaces.inference_engine import InferenceEngine
 from modelpulse.app.core.security.principals import ServicePrincipal, TokenProvider, UserPrincipal
 from modelpulse.app.domains.models.services.model_registry_service import ModelRegistryService
 from modelpulse.app.domains.models.services.model_service import ModelService
+from modelpulse.app.domains.monitoring.orchestrators.monitoring_orchestrator import (
+    MonitoringOrchestrator,
+)
 from modelpulse.app.domains.serving.services.prediction_service import PredictionService
 from modelpulse.app.infrastructure.artifact_store.local_store import LocalArtifactStore
 from modelpulse.app.infrastructure.artifact_store.s3_store import S3ArtifactStore
 from modelpulse.app.infrastructure.db.session import Database
 from modelpulse.app.infrastructure.db.unit_of_work import SqlAlchemyUnitOfWork
+from modelpulse.app.infrastructure.monitoring.dataset_provider import DatasetProvider
+from modelpulse.app.infrastructure.monitoring.factory import build_default_monitors
 from modelpulse.app.infrastructure.observability.prometheus import PrometheusMetrics
 from modelpulse.app.infrastructure.persistence.repositories.inference_repository import (
     SqlAlchemyInferenceRepository,
@@ -163,6 +168,23 @@ def get_model_service(
     return ModelService(model_repository=model_repository)
 
 
+def get_dataset_provider(
+    artifact_store: Annotated[ArtifactStore, Depends(get_artifact_store)],
+) -> DatasetProvider:
+    """Return a caching dataset provider over the artifact store."""
+    return DatasetProvider(artifact_store=artifact_store)
+
+
+def get_monitoring_orchestrator(
+    dataset_provider: Annotated[DatasetProvider, Depends(get_dataset_provider)],
+) -> MonitoringOrchestrator:
+    """Return the monitoring orchestrator wired with the default monitor set."""
+    return MonitoringOrchestrator(
+        monitors=build_default_monitors(dataset_provider=dataset_provider)
+    )
+
+
 PredictionServiceDep = Annotated[PredictionService, Depends(get_prediction_service)]
 ModelServiceDep = Annotated[ModelService, Depends(get_model_service)]
 ModelRegistryServiceDep = Annotated[ModelRegistryService, Depends(get_model_registry_service)]
+MonitoringOrchestratorDep = Annotated[MonitoringOrchestrator, Depends(get_monitoring_orchestrator)]
