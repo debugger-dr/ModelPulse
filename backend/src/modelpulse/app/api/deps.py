@@ -9,21 +9,35 @@ from __future__ import annotations
 
 from collections.abc import AsyncIterator
 from functools import lru_cache
+from pathlib import Path
 from typing import Annotated, cast
 
 from fastapi import Depends, Request, Security
 from fastapi.security import APIKeyHeader, HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from modelpulse.app.core.config import Settings, get_settings
+from modelpulse.app.core.config import ArtifactStoreBackend, Settings, get_settings
 from modelpulse.app.core.constants import API_KEY_HEADER
 from modelpulse.app.core.exceptions import UnauthorizedError
+from modelpulse.app.core.interfaces.artifact_store import ArtifactStore
+from modelpulse.app.core.interfaces.inference_engine import InferenceEngine
 from modelpulse.app.core.security.principals import ServicePrincipal, TokenProvider, UserPrincipal
+from modelpulse.app.domains.models.services.model_registry_service import ModelRegistryService
+from modelpulse.app.domains.serving.services.prediction_service import PredictionService
+from modelpulse.app.infrastructure.artifact_store.local_store import LocalArtifactStore
+from modelpulse.app.infrastructure.artifact_store.s3_store import S3ArtifactStore
 from modelpulse.app.infrastructure.db.session import Database
 from modelpulse.app.infrastructure.db.unit_of_work import SqlAlchemyUnitOfWork
 from modelpulse.app.infrastructure.observability.prometheus import PrometheusMetrics
+from modelpulse.app.infrastructure.persistence.repositories.inference_repository import (
+    SqlAlchemyInferenceRepository,
+)
+from modelpulse.app.infrastructure.persistence.repositories.model_repository import (
+    SqlAlchemyModelRepository,
+)
 from modelpulse.app.infrastructure.security.api_key_service import ApiKeyService
 from modelpulse.app.infrastructure.security.jwt_token_provider import JwtTokenProvider
+from modelpulse.app.infrastructure.serving.joblib_inference_engine import JoblibInferenceEngine
 
 _bearer_scheme = HTTPBearer(auto_error=False)
 _api_key_scheme = APIKeyHeader(name=API_KEY_HEADER, auto_error=False)
@@ -92,3 +106,53 @@ SessionDep = Annotated[AsyncSession, Depends(get_session)]
 UnitOfWorkDep = Annotated[SqlAlchemyUnitOfWork, Depends(get_unit_of_work)]
 CurrentUserDep = Annotated[UserPrincipal, Depends(get_current_user)]
 ServicePrincipalDep = Annotated[ServicePrincipal, Depends(get_service_principal)]
+
+
+def get_artifact_store(settings: SettingsDep) -> ArtifactStore:
+    """Return the configured artifact store implementation."""
+    store_settings = settings.artifact_store
+    if store_settings.backend is ArtifactStoreBackend.S3:
+        return S3ArtifactStore(settings=store_settings)
+    return LocalArtifactStore(root=Path(store_settings.local_root))
+
+
+def get_inference_engine(
+    artifact_store: Annotated[ArtifactStore, Depends(get_artifact_store)],
+) -> InferenceEngine:
+    """Return the configured inference engine."""
+    return JoblibInferenceEngine(artifact_store=artifact_store)
+
+
+def get_model_repository(session: SessionDep) -> SqlAlchemyModelRepository:
+    """Return the model repository bound to the request session."""
+    return SqlAlchemyModelRepository(session)
+
+
+def get_inference_repository(session: SessionDep) -> SqlAlchemyInferenceRepository:
+    """Return the inference repository bound to the request session."""
+    return SqlAlchemyInferenceRepository(session)
+
+
+def get_model_registry_service(
+    model_repository: Annotated[SqlAlchemyModelRepository, Depends(get_model_repository)],
+) -> ModelRegistryService:
+    """Return the model registry service."""
+    return ModelRegistryService(model_repository=model_repository)
+
+
+def get_prediction_service(
+    registry: Annotated[ModelRegistryService, Depends(get_model_registry_service)],
+    engine: Annotated[InferenceEngine, Depends(get_inference_engine)],
+    inference_repository: Annotated[
+        SqlAlchemyInferenceRepository, Depends(get_inference_repository)
+    ],
+) -> PredictionService:
+    """Return the prediction service wired with its collaborators."""
+    return PredictionService(
+        registry=registry,
+        engine=engine,
+        inference_repository=inference_repository,
+    )
+
+
+PredictionServiceDep = Annotated[PredictionService, Depends(get_prediction_service)]

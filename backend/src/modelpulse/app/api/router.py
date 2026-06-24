@@ -13,6 +13,7 @@ from modelpulse.app.api.v1 import (
     metrics,
     models,
     monitoring_runs,
+    predict,
     reports,
 )
 from modelpulse.app.core.constants import API_V1_PREFIX
@@ -24,6 +25,7 @@ _v1 = APIRouter(prefix=API_V1_PREFIX)
 _v1.include_router(auth.router)
 _v1.include_router(models.router)
 _v1.include_router(datasets.router)
+_v1.include_router(predict.router)
 _v1.include_router(inferences.router)
 _v1.include_router(monitoring_runs.router)
 _v1.include_router(reports.router)
