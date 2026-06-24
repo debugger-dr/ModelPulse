@@ -1,0 +1,3 @@
+# Airflow image extends the base image; the backend package is installed from source so
+# DAGs can import modelpulse.app.tasks. Pin Airflow via the official constraints file.
+apache-airflow==2.9.3
