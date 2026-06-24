@@ -60,6 +60,34 @@ class DriftDetectorType(StrEnum):
     PREDICTION_DRIFT = "prediction_drift"
 
 
+class MonitorType(StrEnum):
+    """Category of monitor in the monitoring engine."""
+
+    DATA_DRIFT = "data_drift"
+    PREDICTION_DRIFT = "prediction_drift"
+    CONCEPT_DRIFT = "concept_drift"
+    FEATURE_DISTRIBUTION = "feature_distribution"
+    FEATURE_IMPORTANCE = "feature_importance"
+
+
+class MonitorStatus(StrEnum):
+    """Execution outcome of a single monitor."""
+
+    SUCCESS = "success"
+    FAILED = "failed"
+    SKIPPED = "skipped"
+
+
+class Severity(StrEnum):
+    """Severity assigned to a monitoring result based on drift magnitude."""
+
+    NONE = "none"
+    LOW = "low"
+    MEDIUM = "medium"
+    HIGH = "high"
+    CRITICAL = "critical"
+
+
 class RunType(StrEnum):
     """How a monitoring run was initiated."""
 
