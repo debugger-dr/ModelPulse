@@ -1,14 +1,18 @@
 """ORM model for the model registry.
 
-This module establishes the persistence pattern for the platform: ORM classes are kept in
-the infrastructure layer and never leak into the domain. Mappers translate between these
-rows and domain contracts. Remaining tables follow this same pattern in Phase 1.
+ORM classes stay in the infrastructure layer and never leak into the domain; mappers
+translate between rows and domain contracts.
 """
 
 from __future__ import annotations
 
+from datetime import datetime
+from typing import Any
+
+from sqlalchemy import DateTime
 from sqlalchemy import Enum as SaEnum
 from sqlalchemy import String, UniqueConstraint
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
 from modelpulse.app.core.enums import ModelStatus, TaskType
@@ -34,3 +38,11 @@ class ModelORM(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         default=ModelStatus.ACTIVE,
     )
     description: Mapped[str | None] = mapped_column(String(1024), nullable=True)
+    extra_metadata: Mapped[dict[str, Any]] = mapped_column(
+        "metadata",
+        JSONB,
+        nullable=False,
+        default=dict,
+    )
+    artifact_uri: Mapped[str | None] = mapped_column(String(1024), nullable=True)
+    deployed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
