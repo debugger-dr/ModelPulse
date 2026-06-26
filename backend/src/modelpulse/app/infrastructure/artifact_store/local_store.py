@@ -59,5 +59,8 @@ class LocalArtifactStore:
         return self._path(key).as_uri()
 
     def _path(self, key: str) -> Path:
-        """Resolve an artifact key to an absolute filesystem path under the root."""
-        return self._root / key
+        """Resolve an artifact key to an absolute path, rejecting traversal outside the root."""
+        candidate = (self._root / key).resolve()
+        if not candidate.is_relative_to(self._root):
+            raise ArtifactStoreError("invalid artifact key", details={"key": key})
+        return candidate
