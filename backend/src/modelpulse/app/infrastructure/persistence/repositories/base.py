@@ -1,12 +1,15 @@
-"""Generic base for SQLAlchemy repository implementations.
+"""Generic bases for SQLAlchemy repository implementations.
 
-Provides reusable, typed CRUD primitives over ORM rows. Concrete repositories set
-``model`` to their ORM class, extend this base, and map ORM rows to domain contracts. This
-keeps query construction in one place and the repository ports free of SQLAlchemy.
+``SqlAlchemyRepository`` provides reusable, typed query primitives over ORM rows.
+``MappedRepository`` builds on it to implement the identical CRUD operations every
+entity repository needs (get / list / add / delete) once, mapping rows to domain
+contracts via two small hooks. Concrete repositories then carry only their
+entity-specific queries and update semantics.
 """
 
 from __future__ import annotations
 
+from abc import ABC, abstractmethod
 from collections.abc import Sequence
 from typing import Any, Generic, TypeVar
 from uuid import UUID
@@ -14,14 +17,15 @@ from uuid import UUID
 from sqlalchemy import ColumnElement, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from modelpulse.app.core.pagination import PageParams
+from modelpulse.app.core.pagination import Page, PageParams
 from modelpulse.app.infrastructure.db.base import Base
 
 OrmModelT = TypeVar("OrmModelT", bound=Base)
+DomainT = TypeVar("DomainT")
 
 
 class SqlAlchemyRepository(Generic[OrmModelT]):
-    """Reusable CRUD primitives bound to a single ORM model and session."""
+    """Reusable query primitives bound to a single ORM model and session."""
 
     model: type[OrmModelT]
 
@@ -63,3 +67,47 @@ class SqlAlchemyRepository(Generic[OrmModelT]):
         """Return the total number of rows for the bound model."""
         total = await self._session.scalar(select(func.count()).select_from(self.model))
         return int(total or 0)
+
+
+class MappedRepository(SqlAlchemyRepository[OrmModelT], Generic[OrmModelT, DomainT], ABC):
+    """CRUD repository that maps ORM rows to and from a domain contract."""
+
+    @abstractmethod
+    def _to_domain(self, row: OrmModelT) -> DomainT:
+        """Map a persisted row to its domain contract."""
+
+    @abstractmethod
+    def _to_orm(self, entity: DomainT) -> OrmModelT:
+        """Map a domain entity to a persistable row."""
+
+    @property
+    @abstractmethod
+    def _default_order(self) -> ColumnElement[Any]:
+        """The default ordering applied when listing entities."""
+
+    async def get(self, entity_id: UUID) -> DomainT | None:
+        """Return the entity with the given identifier, or ``None``."""
+        row = await self._get_by_id(entity_id)
+        return self._to_domain(row) if row is not None else None
+
+    async def list(self, *, page: PageParams) -> Page[DomainT]:
+        """Return a page of entities in the repository's default order."""
+        rows = await self._list(page=page, order_by=self._default_order)
+        total = await self._count()
+        return Page(
+            items=tuple(self._to_domain(row) for row in rows),
+            total=total,
+            limit=page.limit,
+            offset=page.offset,
+        )
+
+    async def add(self, entity: DomainT) -> DomainT:
+        """Insert a new entity and return its persisted representation."""
+        row = await self._add(self._to_orm(entity))
+        return self._to_domain(row)
+
+    async def delete(self, entity_id: UUID) -> None:
+        """Delete an entity by identifier."""
+        row = await self._get_by_id(entity_id)
+        if row is not None:
+            await self._delete(row)
