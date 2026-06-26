@@ -41,7 +41,9 @@ class EmailNotifier:
         email.set_content(message.body)
 
         try:
-            with smtplib.SMTP(host, int(config.get("port", _DEFAULT_PORT)), timeout=_TIMEOUT_SECONDS) as smtp:
+            with smtplib.SMTP(
+                host, int(config.get("port", _DEFAULT_PORT)), timeout=_TIMEOUT_SECONDS
+            ) as smtp:
                 if config.get("use_tls", "true").lower() == "true":
                     smtp.starttls()
                 username = config.get("username")
