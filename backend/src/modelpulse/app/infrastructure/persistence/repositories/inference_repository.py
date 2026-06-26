@@ -7,7 +7,7 @@ from datetime import datetime
 from typing import Any, cast
 from uuid import UUID
 
-from sqlalchemy import CursorResult, func, select, update
+from sqlalchemy import CursorResult, bindparam, func, select, update
 
 from modelpulse.app.domains.ingestion.contracts.inference import (
     GroundTruthRecord,
@@ -36,20 +36,28 @@ class SqlAlchemyInferenceRepository(SqlAlchemyRepository[InferenceLogORM]):
         return len(rows)
 
     async def attach_ground_truth(self, records: Sequence[GroundTruthRecord]) -> int:
-        """Join ground-truth labels to existing inferences and return the matched count."""
-        matched = 0
-        for record in records:
-            statement = (
-                update(InferenceLogORM)
-                .where(
-                    InferenceLogORM.model_id == record.model_id,
-                    InferenceLogORM.request_id == record.request_id,
-                )
-                .values(ground_truth=record.actual)
+        """Join ground-truth labels to existing inferences in a single batched statement."""
+        if not records:
+            return 0
+        statement = (
+            update(InferenceLogORM)
+            .where(
+                InferenceLogORM.model_id == bindparam("b_model_id"),
+                InferenceLogORM.request_id == bindparam("b_request_id"),
             )
-            result = await self._session.execute(statement)
-            matched += cast(CursorResult[Any], result).rowcount
-        return matched
+            .values(ground_truth=bindparam("b_ground_truth"))
+        )
+        params: list[dict[str, Any]] = [
+            {
+                "b_model_id": record.model_id,
+                "b_request_id": record.request_id,
+                "b_ground_truth": record.actual,
+            }
+            for record in records
+        ]
+        result = await self._session.execute(statement, params)
+        matched = cast(CursorResult[Any], result).rowcount
+        return matched if matched >= 0 else len(params)
 
     async def count_in_window(
         self,
