@@ -10,13 +10,13 @@ import io
 
 import pandas as pd
 
-from modelpulse.app.core.interfaces.artifact_store import ArtifactStore
+from modelpulse.app.core.interfaces.artifact_store import ArtifactReader
 
 
 class DatasetProvider:
     """Loads CSV datasets from the artifact store with per-instance caching."""
 
-    def __init__(self, *, artifact_store: ArtifactStore) -> None:
+    def __init__(self, *, artifact_store: ArtifactReader) -> None:
         """Wire the provider with the artifact store and an empty cache."""
         self._artifact_store = artifact_store
         self._cache: dict[str, pd.DataFrame] = {}

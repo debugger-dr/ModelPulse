@@ -7,6 +7,12 @@ implementation without changing any other layer.
 
 The loaded object is expected to be a self-contained estimator or pipeline exposing the
 scikit-learn ``predict`` (and optionally ``predict_proba``) interface.
+
+SECURITY: ``joblib.load`` deserializes pickle and will execute arbitrary code embedded in
+the artifact. Only artifacts written by trusted producers to the platform-owned bucket may
+be loaded here; never point this engine at user-supplied storage. Production deployments
+should move to a non-executable model format (ONNX / safetensors) or verify a stored
+checksum before loading.
 """
 
 from __future__ import annotations
@@ -18,7 +24,7 @@ import joblib
 import pandas as pd
 
 from modelpulse.app.core.exceptions import InferenceError, ModelPulseError
-from modelpulse.app.core.interfaces.artifact_store import ArtifactStore
+from modelpulse.app.core.interfaces.artifact_store import ArtifactReader
 from modelpulse.app.core.interfaces.inference_engine import (
     EngineInput,
     EnginePrediction,
@@ -29,7 +35,7 @@ from modelpulse.app.core.interfaces.inference_engine import (
 class JoblibInferenceEngine:
     """Run inference using a joblib-serialized estimator loaded from the artifact store."""
 
-    def __init__(self, *, artifact_store: ArtifactStore) -> None:
+    def __init__(self, *, artifact_store: ArtifactReader) -> None:
         """Wire the engine with the artifact store used to load models."""
         self._artifact_store = artifact_store
 
