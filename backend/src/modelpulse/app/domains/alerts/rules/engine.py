@@ -36,5 +36,7 @@ class RuleEngine:
             try:
                 triggers.extend(rule.evaluate(results))
             except Exception as exc:
-                logger.warning("rule_evaluation_failed", extra={"rule": rule.name, "error": str(exc)})
+                logger.warning(
+                    "rule_evaluation_failed", extra={"rule": rule.name, "error": str(exc)}
+                )
         return tuple(triggers)

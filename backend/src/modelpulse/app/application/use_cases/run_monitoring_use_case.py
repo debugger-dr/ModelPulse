@@ -1,13 +1,13 @@
 """Run-monitoring use case.
 
 Orchestrates the full cross-domain flow triggered by Airflow or the API: create and
-execute a monitoring run, evaluate alert rules against its metrics, and dispatch alerts.
+execute a monitoring run, evaluate its results with the rule engine, and raise alerts.
 """
 
 from __future__ import annotations
 
 from modelpulse.app.application.dto.commands import MonitoringOutcome, RunMonitoringCommand
-from modelpulse.app.domains.alerts.services.alert_evaluation_service import AlertEvaluationService
+from modelpulse.app.domains.alerts.rules.engine import RuleEngine
 from modelpulse.app.domains.alerts.services.alert_service import AlertService
 from modelpulse.app.domains.monitoring.services.monitoring_service import MonitoringService
 
@@ -19,12 +19,12 @@ class RunMonitoringUseCase:
         self,
         *,
         monitoring_service: MonitoringService,
-        alert_evaluation_service: AlertEvaluationService,
+        rule_engine: RuleEngine,
         alert_service: AlertService,
     ) -> None:
-        """Wire the use case with the domain services it coordinates."""
+        """Wire the use case with the services it coordinates."""
         self._monitoring_service = monitoring_service
-        self._alert_evaluation_service = alert_evaluation_service
+        self._rule_engine = rule_engine
         self._alert_service = alert_service
 
     async def execute(self, command: RunMonitoringCommand) -> MonitoringOutcome:

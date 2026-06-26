@@ -1,7 +1,8 @@
 """Evaluate-alerts use case.
 
-Standalone evaluation entry point used when alerts must be re-evaluated independently of
-a monitoring run (for example after editing rules).
+Runs the rule engine over a monitoring run's results and raises the resulting alerts. This
+is the seam between monitoring and alerting: monitoring produces results, the rule engine
+decides what is alert-worthy, and the alert service persists and dispatches.
 """
 
 from __future__ import annotations
@@ -9,30 +10,31 @@ from __future__ import annotations
 from collections.abc import Sequence
 from uuid import UUID
 
-from modelpulse.app.domains.alerts.services.alert_evaluation_service import AlertEvaluationService
+from modelpulse.app.domains.alerts.contracts.alert import Alert
+from modelpulse.app.domains.alerts.rules.engine import RuleEngine
 from modelpulse.app.domains.alerts.services.alert_service import AlertService
-from modelpulse.app.domains.monitoring.contracts.metric import MetricPoint
+from modelpulse.app.domains.monitoring.contracts.monitor_result import MonitoringResult
 
 
 class EvaluateAlertsUseCase:
-    """Evaluate alert rules against metrics and dispatch resulting alerts."""
+    """Evaluate monitoring results against the rule engine and raise alerts."""
 
-    def __init__(
-        self,
-        *,
-        alert_evaluation_service: AlertEvaluationService,
-        alert_service: AlertService,
-    ) -> None:
-        """Wire the use case with the alert services."""
-        self._alert_evaluation_service = alert_evaluation_service
+    def __init__(self, *, rule_engine: RuleEngine, alert_service: AlertService) -> None:
+        """Wire the use case with the rule engine and alert service."""
+        self._rule_engine = rule_engine
         self._alert_service = alert_service
 
     async def execute(
         self,
         *,
         model_id: UUID,
-        run_id: UUID,
-        metrics: Sequence[MetricPoint],
-    ) -> Sequence[UUID]:
-        """Evaluate rules and dispatch alerts, returning the raised alert identifiers."""
-        raise NotImplementedError
+        run_id: UUID | None,
+        results: Sequence[MonitoringResult],
+    ) -> Sequence[Alert]:
+        """Evaluate results, raise alerts for any triggers, and return them."""
+        triggers = self._rule_engine.evaluate(results)
+        return await self._alert_service.raise_from_triggers(
+            model_id=model_id,
+            run_id=run_id,
+            triggers=triggers,
+        )

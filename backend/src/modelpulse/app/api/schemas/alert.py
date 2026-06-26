@@ -10,6 +10,7 @@ from pydantic import BaseModel, Field
 from modelpulse.app.core.enums import (
     AlertSeverity,
     AlertStatus,
+    AlertType,
     ComparisonOperator,
     MetricName,
     NotificationChannelType,
@@ -44,9 +45,11 @@ class AlertRead(BaseModel):
 
     id: UUID
     model_id: UUID
-    rule_id: UUID
-    run_id: UUID
-    metric_name: MetricName
+    run_id: UUID | None
+    alert_type: AlertType
+    rule_name: str
+    monitor_name: str
+    metric_name: str
     metric_value: float
     threshold: float
     severity: AlertSeverity

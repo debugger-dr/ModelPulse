@@ -22,6 +22,10 @@ from modelpulse.app.core.exceptions import UnauthorizedError
 from modelpulse.app.core.interfaces.artifact_store import ArtifactStore
 from modelpulse.app.core.interfaces.inference_engine import InferenceEngine
 from modelpulse.app.core.security.principals import ServicePrincipal, TokenProvider, UserPrincipal
+from modelpulse.app.domains.alerts.rules.engine import RuleEngine
+from modelpulse.app.domains.alerts.rules.factory import build_default_rules
+from modelpulse.app.domains.alerts.services.alert_service import AlertService
+from modelpulse.app.domains.alerts.services.notification_service import NotificationService
 from modelpulse.app.domains.models.services.model_registry_service import ModelRegistryService
 from modelpulse.app.domains.models.services.model_service import ModelService
 from modelpulse.app.domains.monitoring.orchestrators.monitoring_orchestrator import (
@@ -34,12 +38,19 @@ from modelpulse.app.infrastructure.db.session import Database
 from modelpulse.app.infrastructure.db.unit_of_work import SqlAlchemyUnitOfWork
 from modelpulse.app.infrastructure.monitoring.dataset_provider import DatasetProvider
 from modelpulse.app.infrastructure.monitoring.factory import build_default_monitors
+from modelpulse.app.infrastructure.notifiers.factory import build_notifiers
 from modelpulse.app.infrastructure.observability.prometheus import PrometheusMetrics
+from modelpulse.app.infrastructure.persistence.repositories.alert_repository import (
+    SqlAlchemyAlertRepository,
+)
 from modelpulse.app.infrastructure.persistence.repositories.inference_repository import (
     SqlAlchemyInferenceRepository,
 )
 from modelpulse.app.infrastructure.persistence.repositories.model_repository import (
     SqlAlchemyModelRepository,
+)
+from modelpulse.app.infrastructure.persistence.repositories.notification_channel_repository import (
+    SqlAlchemyNotificationChannelRepository,
 )
 from modelpulse.app.infrastructure.security.api_key_service import ApiKeyService
 from modelpulse.app.infrastructure.security.jwt_token_provider import JwtTokenProvider
@@ -188,3 +199,47 @@ PredictionServiceDep = Annotated[PredictionService, Depends(get_prediction_servi
 ModelServiceDep = Annotated[ModelService, Depends(get_model_service)]
 ModelRegistryServiceDep = Annotated[ModelRegistryService, Depends(get_model_registry_service)]
 MonitoringOrchestratorDep = Annotated[MonitoringOrchestrator, Depends(get_monitoring_orchestrator)]
+
+
+def get_alert_repository(session: SessionDep) -> SqlAlchemyAlertRepository:
+    """Return the alert repository bound to the request session."""
+    return SqlAlchemyAlertRepository(session)
+
+
+def get_notification_channel_repository(
+    session: SessionDep,
+) -> SqlAlchemyNotificationChannelRepository:
+    """Return the notification-channel repository bound to the request session."""
+    return SqlAlchemyNotificationChannelRepository(session)
+
+
+@lru_cache
+def get_notification_service() -> NotificationService:
+    """Return the process-wide notification service wired with all providers."""
+    return NotificationService(notifiers=build_notifiers())
+
+
+@lru_cache
+def get_rule_engine() -> RuleEngine:
+    """Return the process-wide rule engine wired with the default rule set."""
+    return RuleEngine(rules=build_default_rules())
+
+
+def get_alert_service(
+    alert_repository: Annotated[SqlAlchemyAlertRepository, Depends(get_alert_repository)],
+    channel_repository: Annotated[
+        SqlAlchemyNotificationChannelRepository,
+        Depends(get_notification_channel_repository),
+    ],
+    notification_service: Annotated[NotificationService, Depends(get_notification_service)],
+) -> AlertService:
+    """Return the alert service wired with its repositories and notifications."""
+    return AlertService(
+        alert_repository=alert_repository,
+        channel_repository=channel_repository,
+        notification_service=notification_service,
+    )
+
+
+AlertServiceDep = Annotated[AlertService, Depends(get_alert_service)]
+RuleEngineDep = Annotated[RuleEngine, Depends(get_rule_engine)]
