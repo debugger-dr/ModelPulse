@@ -10,10 +10,8 @@ from datetime import datetime
 from uuid import UUID
 
 from modelpulse.app.core.enums import ReportType, RunTrigger, RunType
-from modelpulse.app.domains.monitoring.contracts.monitoring_result import (
-    MonitoringResult,
-    MonitoringRun,
-)
+from modelpulse.app.domains.monitoring.contracts.monitor_result import MonitoringResult
+from modelpulse.app.domains.monitoring.contracts.monitoring_run import MonitoringRun
 from modelpulse.app.domains.monitoring.orchestrators.monitoring_orchestrator import (
     MonitoringOrchestrator,
 )
@@ -49,6 +47,6 @@ class MonitoringService:
         """Create a pending monitoring run for a model and window."""
         raise NotImplementedError
 
-    async def run(self, run_id: UUID) -> MonitoringResult:
-        """Execute a pending monitoring run and return its consolidated result."""
+    async def run(self, run_id: UUID) -> tuple[MonitoringResult, ...]:
+        """Execute a pending monitoring run and return its per-monitor results."""
         raise NotImplementedError

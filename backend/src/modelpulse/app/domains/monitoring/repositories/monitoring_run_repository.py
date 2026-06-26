@@ -8,7 +8,7 @@ from uuid import UUID
 
 from modelpulse.app.core.enums import RunStatus
 from modelpulse.app.core.interfaces.repository import Repository
-from modelpulse.app.domains.monitoring.contracts.monitoring_result import MonitoringRun
+from modelpulse.app.domains.monitoring.contracts.monitoring_run import MonitoringRun
 
 
 class MonitoringRunRepository(Repository[MonitoringRun], Protocol):

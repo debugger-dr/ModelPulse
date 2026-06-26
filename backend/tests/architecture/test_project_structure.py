@@ -30,8 +30,8 @@ REQUIRED_MODULES = [
     "core/interfaces/analyzer.py",
     "core/enums.py",
     "core/constants.py",
-    "domains/monitoring/contracts/monitoring_result.py",
-    "domains/monitoring/contracts/drift_result.py",
+    "domains/monitoring/contracts/monitor_result.py",
+    "domains/monitoring/contracts/monitoring_run.py",
 ]
 
 

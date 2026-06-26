@@ -1,14 +1,12 @@
-"""Domain contracts describing a monitoring run and its consolidated result."""
+"""Domain contract describing a monitoring run."""
 
 from __future__ import annotations
 
-from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import datetime
 from uuid import UUID
 
-from modelpulse.app.core.enums import MetricName, ReportType, RunStatus, RunTrigger, RunType
-from modelpulse.app.domains.monitoring.contracts.drift_result import DriftResult
+from modelpulse.app.core.enums import ReportType, RunStatus, RunTrigger, RunType
 
 
 @dataclass(frozen=True, slots=True)
@@ -27,14 +25,3 @@ class MonitoringRun:
     started_at: datetime | None
     finished_at: datetime | None
     error_message: str | None
-
-
-@dataclass(frozen=True, slots=True)
-class MonitoringResult:
-    """Consolidated output of a completed monitoring run."""
-
-    run_id: UUID
-    model_id: UUID
-    drift_results: tuple[DriftResult, ...]
-    metrics: Mapping[MetricName, float]
-    report_artifact_uri: str | None

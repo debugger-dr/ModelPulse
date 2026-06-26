@@ -27,7 +27,6 @@ logger = get_logger(__name__)
 _MILLISECONDS: Final[float] = 1000.0
 
 PSI_DRIFT_THRESHOLD: Final[float] = 0.2
-_PSI_MEDIUM: Final[float] = 0.2
 _PSI_HIGH: Final[float] = 0.3
 _PSI_CRITICAL: Final[float] = 0.5
 
@@ -135,8 +134,8 @@ def severity_from_share(share: float) -> Severity:
 
 def severity_from_psi(psi: float) -> Severity:
     """Map a PSI value to a severity using the conventional PSI bands."""
-    if psi < _PSI_MEDIUM:
-        return Severity.NONE if psi < PSI_DRIFT_THRESHOLD else Severity.MEDIUM
+    if psi < PSI_DRIFT_THRESHOLD:
+        return Severity.NONE
     if psi < _PSI_HIGH:
         return Severity.MEDIUM
     if psi < _PSI_CRITICAL:
