@@ -7,7 +7,11 @@ ORM modules here as they are introduced.
 from __future__ import annotations
 
 from modelpulse.app.infrastructure.db.base import Base
+from modelpulse.app.infrastructure.persistence.orm.alert import AlertORM
 from modelpulse.app.infrastructure.persistence.orm.inference_log import InferenceLogORM
 from modelpulse.app.infrastructure.persistence.orm.model import ModelORM
+from modelpulse.app.infrastructure.persistence.orm.notification_channel import (
+    NotificationChannelORM,
+)
 
-__all__ = ["Base", "InferenceLogORM", "ModelORM"]
+__all__ = ["AlertORM", "Base", "InferenceLogORM", "ModelORM", "NotificationChannelORM"]
